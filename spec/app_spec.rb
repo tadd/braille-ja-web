@@ -22,11 +22,18 @@ describe 'Braille-ja Web' do
       expect(JSON.parse(last_response.body)['translated']).to eq '⠁'
     end
 
-    it "returns client error if text is too long" do
-      TOO_LONG = 10000
-      get '/translate', text: 'あ' * TOO_LONG
-      expect(last_response).to be_client_error
-      expect(JSON.parse(last_response.body)['error']).to match /too long/
+    it "translates 100 Japanese characters" do
+      get '/translate', text: 'あ' * 100
+      expect(last_response).to be_ok
+      expect(JSON.parse(last_response.body)['translated']).to eq('⠁' * 100)
+    end
+
+    [101, 10000].each do |length|
+      it "returns a client error for #{length} characters" do
+        get '/translate', text: 'あ' * length
+        expect(last_response.status).to eq 400
+        expect(JSON.parse(last_response.body)['error']).to match /too long/
+      end
     end
 
     it "returns client error unless text specified" do
